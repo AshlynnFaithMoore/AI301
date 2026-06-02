@@ -2,14 +2,16 @@
 
 **Contribution Number:** 1 
 **Student:** Ashlynn Moore - TF
-**Issue:** [GitHub issue link]  
+**Issue:** (https://github.com/yoheimuta/protolint/issues/220) 
 **Status:** Phase I 
 
 ---
 
 ## Why I Chose This Issue
 
-[1-2 paragraphs explaining why this issue interests you, how it matches your skills/learning goals, what you hope to learn]
+I chose this issue because it's labeled a "good first issue" by the maintainer, which makes it a realistic and well-scoped target for a first open-source contribution. The task is self-contained: protolint already has a number of whitespace and formatting rules, so adding a new rule to detect spaces between a name and a semicolon means following an established pattern rather than redesigning anything. That gives me a clear path to learn the codebase by example, while still producing a meaningful change to a real, actively maintained tool.
+
+Beyond the scope, the issue lines up well with what I want to learn. protolint is written in Go and works by parsing Protocol Buffer files into an AST, so this is a chance to get hands-on experience with Go, linters, and parser/AST-driven tooling. The requirement is also clear and easily testable — "flag whitespace before a semicolon" has obvious pass and fail cases — which lets me practice writing solid unit tests against protolint's existing test patterns. Overall it balances being approachable enough to finish with being substantial enough that a merged PR is a genuine contribution.
 
 ---
 
@@ -17,19 +19,19 @@
 
 ### Problem Description
 
-[In your own words, what's broken or missing?]
+protolint does not currently detect or flag whitespace placed between a field name and its terminating semicolon. A declaration like `string name ;` (with a space before the `;`) passes linting even though the spacing is inconsistent and generally undesirable. There is no configuration option or rule to catch this pattern.
 
 ### Expected Behavior
 
-[What should happen?]
+protolint should provide a lint rule (and accompanying configuration) that detects spaces after a name and before a semicolon, reporting them as a violation so the formatting can be flagged and ideally auto-fixed.
 
 ### Current Behavior
 
-[What actually happens?]
+The space before the semicolon is allowed and passes silently with no warning or error is produced, so this formatting slips through.
 
 ### Affected Components
 
-[Which parts of the codebase are involved?]
+The lint rule implementations (the `rules` package and its existing whitespace/formatting rules), the rule registration/configuration wiring, and the corresponding rule unit tests. Exact files to be confirmed during the reproduction and analysis phases.
 
 ---
 
