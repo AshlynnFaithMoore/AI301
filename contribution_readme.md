@@ -39,19 +39,43 @@ The lint rule implementations (the `rules` package and its existing whitespace/f
 
 ### Environment Setup
 
-[Notes on setting up your local development environment - challenges you faced, how you solved them]
+
+Forked the protolint repository and cloned it locally.
+Installed Go 1.26.4 using Homebrew.
+Verified the Go installation using go version.
+Ran go test ./... to verify the project builds and to identify any existing test failures.
+Explored the repository structure to locate the lint rule implementations and related test files.
+
+Challenges Encountered
+
+The go command was not initially available on my machine.
+Resolved by installing Go through Homebrew and verifying the installation.
+One existing test failure was encountered in internal/linter/config (TestGetExternalConfig). This appears unrelated to issue #220 and did not prevent further investigation.
 
 ### Steps to Reproduce
 
-1. [Step 1]
-2. [Step 2]
-3. [Observed result]
+Create a .proto file containing a field declaration with whitespace before a semicolon:
+syntax = "proto3";
+
+message Person {
+  string name = 1 ;
+}
+Run protolint against the file.
+Observe the linting results.
+
+Expected Result
+
+Protolint should report a formatting violation because whitespace appears immediately before the semicolon.
+
+Actual Result
+
+No lint violation is reported, and the file passes linting.
 
 ### Reproduction Evidence
 
 - **Commit showing reproduction:** [Link to commit in your fork]
 - **Screenshots/logs:** [If applicable]
-- **My findings:** [What you discovered during reproduction]
+- **My findings:** The current rule set does not contain a rule that validates whitespace immediately before semicolons, allowing declarations such as string name = 1 ; to pass linting.
 
 ---
 
@@ -59,30 +83,69 @@ The lint rule implementations (the `rules` package and its existing whitespace/f
 
 ### Analysis
 
-[Your analysis of the root cause - what's causing the issue?]
+The linting framework uses visitor-based rules located in internal/addon/rules. Existing formatting rules validate indentation, quote consistency, and line length. During investigation, I found semicolon-related handling inside indentRule.go, indicating the codebase already contains logic that inspects semicolon positioning. However, there is currently no dedicated rule that checks for whitespace immediately preceding a semicolon.
+
+As a result, statements such as:
+
+string name = 1 ;
+
+are accepted without generating a lint violation.
 
 ### Proposed Solution
 
-[High-level description of your fix approach]
+Create a new formatting rule that detects whitespace immediately before semicolons in protobuf declarations.
+
+The rule should:
+
+Inspect field declarations and other semicolon-terminated statements.
+Detect one or more whitespace characters before a semicolon.
+Report a lint violation when found.
+Support automatic correction by removing the unnecessary whitespace.
+Follow the existing visitor-based rule architecture used throughout the project.
 
 ### Implementation Plan
 
 Using UMPIRE framework (adapted):
 
-**Understand:** [Restate the problem]
+**Understand:** The issue is that protolint does not flag whitespace before semicolons. Formatting such as string name = 1 ; should be reported as a style violation.
 
-**Match:** [What similar patterns/solutions exist in the codebase?]
+**Match:** I investigated the following existing formatting-related rules:
+
+internal/addon/rules/indentRule.go
+internal/addon/rules/indentRule_test.go
+internal/addon/rules/quoteConsistentRule.go
+internal/addon/rules/quoteConsistentRule_test.go
+
+These rules demonstrate how visitors traverse AST nodes, report failures using AddFailuref, and integrate with the project's testing framework.
 
 **Plan:** [Step-by-step implementation plan]
-1. [Modify file X to do Y]
-2. [Add function Z]
-3. [Update tests]
+1. Review indentRule.go and quoteConsistentRule.go to understand how formatting violations are implemented.
+2. Create a new rule that inspects semicolon-terminated statements.
+3. Detect whitespace immediately before semicolons.
+4. Report violations using the existing failure-reporting mechanism.
+5. Implement an autofix that removes the extra whitespace.
+6. Add unit tests covering both valid and invalid examples.
+7. Run the test suite and verify no regressions are introduced.
 
-**Implement:** [Link to your branch/commits as you work]
+**Implement:** Working branch:
 
-**Review:** [Self-review checklist - does it follow the project's contribution guidelines?]
+fix-issue-220
 
-**Evaluate:** [How will you verify it works?]
+**Review:** Before submitting a pull request:
+
+Verify the implementation follows the visitor pattern used by existing rules.
+Confirm naming conventions match the project's standards.
+Ensure new tests follow the existing testing style.
+Run the relevant test suite before submission.
+Review CONTRIBUTING.md requirements.
+
+**Evaluate:** Success criteria:
+
+string name = 1; passes linting.
+string name = 1 ; generates a lint violation.
+Autofix removes the whitespace before the semicolon.
+Existing tests continue to pass.
+New tests validate both detection and correction behavior.
 
 ---
 
